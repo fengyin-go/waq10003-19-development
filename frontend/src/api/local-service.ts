@@ -2,6 +2,12 @@ import { MODULE_BY_KEY } from '@/data/modules'
 import { allRows, listRows, resetRows, saveRows } from '@/data/local-store'
 import type { ActionResult, EntryRow, ModuleMeta, OverviewResult, PageResult } from '@/data/types'
 import { domainFor } from '@/domain'
+import {
+  adjudicateGnss,
+  gnssQualificationLabel,
+  type AdoptModeKey,
+  type GnssAdjudication,
+} from '@/domain/gnss'
 
 // 会写进数据的「往回走」动作：命中就把这条记录标成异常态，看板上能一眼看出来。
 const NEGATIVE_ACTIONS = ['撤回', '撤销', '作废', '拒绝', '驳回', '停用', '忽略', '下线', '回滚']
@@ -82,6 +88,72 @@ export function runAction(key: string, id: number, action: string): ActionResult
 export function resetModule(key: string): PageResult {
   resetRows(key)
   return listEntries(key)
+}
+
+/* ------------------------------------------------------------------ */
+/* GNSS 基线：复测判定与采用长度签发（西台批次）                         */
+/* ------------------------------------------------------------------ */
+
+/** 打开原单「确认记录」时同步执行的复测判定；纯读取，不改变台账。 */
+export function reviewGnssEntry(id: number): GnssAdjudication {
+  const row = listRows('gnss').find((item) => Number(item.id) === id)
+  if (!row) {
+    throw new Error(`没有找到编号为 ${id} 的GNSS基线`)
+  }
+  return adjudicateGnss(row, allRows())
+}
+
+export interface GnssIssueResult extends ActionResult {
+  verdict?: GnssAdjudication
+}
+
+/**
+ * 复核员核对无误后，按所选口径签发采用长度并把原单置为已确认。
+ * 签发时重新读取台账做一次完整判定，保证持久化的采用长度与用件依据一致；
+ * 判定不通过时绝不写入采用长度、不改状态。
+ */
+export function issueGnssAdoption(id: number, mode: AdoptModeKey): GnssIssueResult {
+  const rows = listRows('gnss')
+  const index = rows.findIndex((item) => Number(item.id) === id)
+  if (index < 0) {
+    return { ok: false, message: `没有找到编号为 ${id} 的GNSS基线` }
+  }
+  const verdict = adjudicateGnss(rows[index], allRows())
+  if (!verdict.ok) {
+    return { ok: false, message: verdict.blockerText || '复测判定未通过，不能签发采用长度', verdict }
+  }
+  const option = verdict.conventions.find((item) => item.key === mode) ?? verdict.conventions[0]
+  if (!option) {
+    return { ok: false, message: '没有可用的采用口径，不能签发', verdict }
+  }
+  const updated: EntryRow = {
+    ...rows[index],
+    status: '已确认',
+    pending: false,
+    abnormal: false,
+    采用长度: option.adoptedText,
+    采用长度毫米: String(option.adoptedMm),
+    采用口径键: option.key,
+    采用口径: option.label,
+    复测差值毫米: String(verdict.diffMm ?? ''),
+    复测判定: `合格（差值 ${verdict.diffMm} mm，上限 ${verdict.limitMm} mm，含等于）`,
+    签发状态: '已签发',
+    用件依据: option.basis,
+    签发时间: new Date().toISOString(),
+  }
+  const next = [...rows]
+  next[index] = updated
+  saveRows('gnss', next)
+  return {
+    ok: true,
+    message: `已按「${option.shortLabel}」口径签发采用长度 ${option.adoptedText}`,
+    verdict,
+  }
+}
+
+/** GNSS 台账行的用件资格/签发徽标。 */
+export function gnssRowBadge(row: EntryRow): { label: string; tone: 'ok' | 'blocked' | 'pending' } {
+  return gnssQualificationLabel(row, allRows())
 }
 
 function csvCell(value: unknown): string {

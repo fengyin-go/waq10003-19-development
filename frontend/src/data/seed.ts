@@ -1,6 +1,258 @@
 import type { EntryRow } from './types'
 
 // 示例数据：首次打开时播种，之后浏览器里的改动优先，重置才会回到这份。
+
+/* ------------------------------------------------------------------ */
+/* 西台队 GNSS 基线复测判定批次（发布版页面实测所用台账）                */
+/* ------------------------------------------------------------------ */
+
+const XITAI_REVIEWER = '周岚（西台队复核员）'
+
+/** 320 个汉字的合成附注：短语全为汉字，重复后精确截取到 320 字。 */
+const HISTORY_NOTE_PHRASE = '西台队仪器校准合成历史记录用于发布版页面性能实测每条附注统一填写三百二十个汉字为压测占位文本不对应真实校准原件'
+const SYNTHETIC_NOTE_320 = HISTORY_NOTE_PHRASE.repeat(
+  Math.ceil(320 / HISTORY_NOTE_PHRASE.length),
+).slice(0, 320)
+
+/** 仪器校准台账中 3600 条「其他项目」合成历史，每条附注 320 个汉字。 */
+function buildSyntheticCalibrationHistory(): EntryRow[] {
+  return Array.from({ length: 3600 }, (_, index) => {
+    const seq = index + 1
+    const month = String((index % 12) + 1).padStart(2, '0')
+    const day = String((index % 27) + 1).padStart(2, '0')
+    return {
+      id: 1000 + index,
+      status: '已确认',
+      pending: false,
+      abnormal: false,
+      仪器编号: `GN-HIST-${String((index % 120) + 1).padStart(3, '0')}`,
+      仪器角色: index % 9 === 0 ? '备用' : '主用',
+      校准项目: `合成历史校准项目 ${String(seq).padStart(4, '0')}`,
+      校准日期: `2026-${month}-${day}`,
+      登记编号: `CALH-${String(seq).padStart(4, '0')}`,
+      负责人: '历史台账合成员',
+      生效版本: 'V1',
+      附注: SYNTHETIC_NOTE_320,
+    } satisfies EntryRow
+  })
+}
+
+/** 西台批次真实参与判定的校准单与版次（含同号备用仪器 V2 诱饵）。 */
+const XITAI_CALIBRATIONS: EntryRow[] = [
+  {
+    id: 1,
+    status: '已确认',
+    pending: false,
+    abnormal: false,
+    仪器编号: 'GN-XT-01',
+    仪器角色: '主用',
+    校准项目: 'GNSS 基线测距校准（加常数/乘常数）',
+    校准日期: '2026-11-02',
+    登记编号: 'CAL-19A',
+    负责人: '沈括（校准员）',
+    生效版本: 'V1',
+    附注: '旧校准原件按原值核对：2026-11-02 西台校验场基线校准，测距中误差 ±1.2 mm，加常数 +0.3 mm；原件归档号 CAL-19A-V1。',
+  },
+  {
+    id: 2,
+    status: '已确认',
+    pending: false,
+    abnormal: false,
+    仪器编号: 'GN-XT-02',
+    仪器角色: '主用',
+    校准项目: 'GNSS 基线测距校准（加常数/乘常数）',
+    校准日期: '2026-11-05',
+    登记编号: 'CAL-19B',
+    负责人: '沈括（校准员）',
+    生效版本: 'V1',
+    附注: 'GN-R19-B 复测实际用件 GN-XT-02 的测距校准单 V1；校准结论合格，西台批次 8 mm 复测差值判定以本版为准。',
+  },
+  {
+    id: 3,
+    status: '已确认',
+    pending: false,
+    abnormal: false,
+    仪器编号: 'GN-BK-02',
+    仪器角色: '备用',
+    校准项目: 'GNSS 基线测距校准（备用机例行校准）',
+    校准日期: '2026-11-06',
+    登记编号: 'CAL-19B',
+    负责人: '沈括（校准员）',
+    生效版本: 'V2',
+    附注: '同号 CAL-19B 的 V2 版属于备用仪器 GN-BK-02 的校准记录；备用仪器校准即使已经确认，也不能充当 GN-R19-B 的实际用件。',
+  },
+  {
+    id: 4,
+    status: '已确认',
+    pending: false,
+    abnormal: false,
+    仪器编号: 'GN-XT-01',
+    仪器角色: '主用',
+    校准项目: 'GNSS 基线测距校准（加常数/乘常数）',
+    校准日期: '2026-11-02',
+    登记编号: 'CAL-20A',
+    负责人: '沈括（校准员）',
+    生效版本: 'V1',
+    附注: 'GN-R20 初测实际用件 GN-XT-01 的校准单 V1，旧校准原件按原值核对有效。',
+  },
+  {
+    id: 5,
+    status: '已确认',
+    pending: false,
+    abnormal: false,
+    仪器编号: 'GN-XT-03',
+    仪器角色: '主用',
+    校准项目: 'GNSS 基线测距校准（加常数/乘常数）',
+    校准日期: '2026-11-05',
+    登记编号: 'CAL-20B',
+    负责人: '沈括（校准员）',
+    生效版本: 'V1',
+    附注: 'GN-R20-B 复测实际用件 GN-XT-03 的校准单 V1，校准结论合格。',
+  },
+  {
+    id: 6,
+    status: '已确认',
+    pending: false,
+    abnormal: false,
+    仪器编号: 'GN-XT-01',
+    仪器角色: '主用',
+    校准项目: 'GNSS 基线测距校准（加常数/乘常数）',
+    校准日期: '2026-11-02',
+    登记编号: 'CAL-21A',
+    负责人: '沈括（校准员）',
+    生效版本: 'V1',
+    附注: 'GN-R21 初测实际用件 GN-XT-01 的校准单 V1，旧校准原件按原值核对有效。',
+  },
+  {
+    id: 7,
+    status: '已确认',
+    pending: false,
+    abnormal: false,
+    仪器编号: 'GN-XT-03',
+    仪器角色: '主用',
+    校准项目: 'GNSS 基线测距校准（加常数/乘常数）',
+    校准日期: '2026-11-05',
+    登记编号: 'CAL-21B',
+    负责人: '沈括（校准员）',
+    生效版本: 'V1',
+    附注: 'GN-R21-B 复测实际用件 GN-XT-03 的校准单 V1，校准结论合格。',
+  },
+]
+
+/**
+ * 三笔均刚好达到 8 mm 差值上限的待确认原单，各配一笔已确认复测：
+ * GN-R19 西台→北脊 632.000 m / GN-R19-B 632008 mm（差值 8 mm，均值 632.004 m）；
+ * GN-R20 西台→东岭 518.250 m / GN-R20-B 518258 mm（差值 8 mm，均值 518.254 m）；
+ * GN-R21 西台→西峰 407.500 m / GN-R21-B 407508 mm（差值 8 mm，均值 407.504 m）。
+ */
+const XITAI_GNSS_ROWS: EntryRow[] = [
+  {
+    id: 1,
+    status: '待确认',
+    pending: true,
+    abnormal: false,
+    起点站名: '西台',
+    终点站名: '北脊',
+    基线长度: '632.000 m',
+    校准单编号: 'CAL-19A',
+    校准版本: 'V1',
+    用件仪器编号: 'GN-XT-01',
+    登记编号: 'GN-R19',
+    负责人: XITAI_REVIEWER,
+    生效版本: '初测记录 V1',
+    附注: '原单第一次录入的初测基线长度；旧附注：沿用西台至北脊原测桩成果对照，初测手簿 XJ-1901，校准原件 CAL-19A/V1 按原值归档。',
+    记录角色: '原初测',
+  },
+  {
+    id: 2,
+    status: '已确认',
+    pending: false,
+    abnormal: false,
+    起点站名: '西台',
+    终点站名: '北脊',
+    基线长度: '632008 mm',
+    校准单编号: 'CAL-19B',
+    校准版本: 'V1',
+    用件仪器编号: 'GN-XT-02',
+    登记编号: 'GN-R19-B',
+    负责人: XITAI_REVIEWER,
+    生效版本: '复测记录 V1',
+    附注: '西台至北脊已确认复测成果，与初测差值刚好 8 mm，处于合格上限；复测手簿 FC-1902。',
+    记录角色: '复测',
+    关联原单: 'GN-R19',
+  },
+  {
+    id: 3,
+    status: '待确认',
+    pending: true,
+    abnormal: false,
+    起点站名: '西台',
+    终点站名: '东岭',
+    基线长度: '518.250 m',
+    校准单编号: 'CAL-20A',
+    校准版本: 'V1',
+    用件仪器编号: 'GN-XT-01',
+    登记编号: 'GN-R20',
+    负责人: XITAI_REVIEWER,
+    生效版本: '初测记录 V1',
+    附注: '西台至东岭原初测基线，初测手簿 XJ-2001，校准参照 CAL-20A/V1。',
+    记录角色: '原初测',
+  },
+  {
+    id: 4,
+    status: '已确认',
+    pending: false,
+    abnormal: false,
+    起点站名: '西台',
+    终点站名: '东岭',
+    基线长度: '518258 mm',
+    校准单编号: 'CAL-20B',
+    校准版本: 'V1',
+    用件仪器编号: 'GN-XT-03',
+    登记编号: 'GN-R20-B',
+    负责人: XITAI_REVIEWER,
+    生效版本: '复测记录 V1',
+    附注: '西台至东岭已确认复测，差值刚好 8 mm；复测手簿 FC-2002。',
+    记录角色: '复测',
+    关联原单: 'GN-R20',
+  },
+  {
+    id: 5,
+    status: '待确认',
+    pending: true,
+    abnormal: false,
+    起点站名: '西台',
+    终点站名: '西峰',
+    基线长度: '407.500 m',
+    校准单编号: 'CAL-21A',
+    校准版本: 'V1',
+    用件仪器编号: 'GN-XT-01',
+    登记编号: 'GN-R21',
+    负责人: XITAI_REVIEWER,
+    生效版本: '初测记录 V1',
+    附注: '西台至西峰原初测基线，初测手簿 XJ-2101，校准参照 CAL-21A/V1。',
+    记录角色: '原初测',
+  },
+  {
+    id: 6,
+    status: '已确认',
+    pending: false,
+    abnormal: false,
+    起点站名: '西台',
+    终点站名: '西峰',
+    基线长度: '407508 mm',
+    校准单编号: 'CAL-21B',
+    校准版本: 'V1',
+    用件仪器编号: 'GN-XT-03',
+    登记编号: 'GN-R21-B',
+    负责人: XITAI_REVIEWER,
+    生效版本: '复测记录 V1',
+    附注: '西台至西峰已确认复测，差值刚好 8 mm；复测手簿 FC-2102。',
+    记录角色: '复测',
+    关联原单: 'GN-R21',
+  },
+]
+
 export const SEED_ROWS: Record<string, EntryRow[]> = {
   "cpoint": [
     {
@@ -126,45 +378,7 @@ export const SEED_ROWS: Record<string, EntryRow[]> = {
     }
   ],
   "gnss": [
-    {
-      "id": 1,
-      "status": "草稿",
-      "pending": true,
-      "abnormal": false,
-      "起点站名": "GNSS基线样例1",
-      "终点站名": "GNSS基线样例1",
-      "基线长度": "GNSS基线样例1",
-      "登记编号": "GNSS-0001",
-      "负责人": "GNSS基线样例1",
-      "生效版本": "GNSS基线样例1",
-      "附注": "GNSS基线样例1"
-    },
-    {
-      "id": 2,
-      "status": "待确认",
-      "pending": true,
-      "abnormal": true,
-      "起点站名": "GNSS基线样例2",
-      "终点站名": "GNSS基线样例2",
-      "基线长度": "GNSS基线样例2",
-      "登记编号": "GNSS-0002",
-      "负责人": "GNSS基线样例2",
-      "生效版本": "GNSS基线样例2",
-      "附注": "GNSS基线样例2"
-    },
-    {
-      "id": 3,
-      "status": "已确认",
-      "pending": false,
-      "abnormal": false,
-      "起点站名": "GNSS基线样例3",
-      "终点站名": "GNSS基线样例3",
-      "基线长度": "GNSS基线样例3",
-      "登记编号": "GNSS-0003",
-      "负责人": "GNSS基线样例3",
-      "生效版本": "GNSS基线样例3",
-      "附注": "GNSS基线样例3"
-    }
+    ...XITAI_GNSS_ROWS,
   ],
   "tsreading": [
     {
@@ -413,45 +627,8 @@ export const SEED_ROWS: Record<string, EntryRow[]> = {
     }
   ],
   "calibration": [
-    {
-      "id": 1,
-      "status": "草稿",
-      "pending": true,
-      "abnormal": false,
-      "仪器编号": "CALI-0001",
-      "校准项目": "仪器校准样例1",
-      "校准日期": "2026-09-01",
-      "登记编号": "CALI-0001",
-      "负责人": "仪器校准样例1",
-      "生效版本": "仪器校准样例1",
-      "附注": "仪器校准样例1"
-    },
-    {
-      "id": 2,
-      "status": "待确认",
-      "pending": true,
-      "abnormal": true,
-      "仪器编号": "CALI-0002",
-      "校准项目": "仪器校准样例2",
-      "校准日期": "2026-09-02",
-      "登记编号": "CALI-0002",
-      "负责人": "仪器校准样例2",
-      "生效版本": "仪器校准样例2",
-      "附注": "仪器校准样例2"
-    },
-    {
-      "id": 3,
-      "status": "已确认",
-      "pending": false,
-      "abnormal": false,
-      "仪器编号": "CALI-0003",
-      "校准项目": "仪器校准样例3",
-      "校准日期": "2026-09-03",
-      "登记编号": "CALI-0003",
-      "负责人": "仪器校准样例3",
-      "生效版本": "仪器校准样例3",
-      "附注": "仪器校准样例3"
-    }
+    ...XITAI_CALIBRATIONS,
+    ...buildSyntheticCalibrationHistory(),
   ],
   "observset": [
     {
